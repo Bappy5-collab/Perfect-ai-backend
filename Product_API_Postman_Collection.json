@@ -1,0 +1,574 @@
+{
+	"info": {
+		"_postman_id": "perfect-ai-product-api",
+		"name": "Perfect AI Product API",
+		"description": "Complete collection for testing the Perfect AI Product API endpoints",
+		"schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+	},
+	"item": [
+		{
+			"name": "Admin - Create Product",
+			"request": {
+				"method": "POST",
+				"header": [
+					{
+						"key": "Authorization",
+						"value": "Bearer {{admin_token}}",
+						"type": "text"
+					},
+					{
+						"key": "Content-Type",
+						"value": "application/json",
+						"type": "text"
+					}
+				],
+				"body": {
+					"mode": "raw",
+					"raw": "{\n  \"name\": \"PerfectAI Writer Pro\",\n  \"description\": \"Advanced AI-powered writing assistant for content creators\",\n  \"longDescription\": \"PerfectAI Writer Pro is a comprehensive AI writing tool that helps content creators, marketers, and businesses generate high-quality content. Features include article writing, blog post generation, social media content, and more.\",\n  \"affiliateLink\": \"https://perfectai.com/affiliate/writer-pro\",\n  \"docLink\": \"https://docs.perfectai.com/writer-pro\",\n  \"image\": \"https://example.com/images/writer-pro.jpg\",\n  \"video\": \"https://example.com/videos/writer-pro-demo.mp4\",\n  \"categoryId\": \"ai-tools\",\n  \"subCategoryId\": \"writing-tools\",\n  \"subsubCategoryId\": \"content-generation\",\n  \"sellerId\": \"seller-001\",\n  \"seoConfig\": {\n    \"title\": \"PerfectAI Writer Pro - AI Writing Assistant\",\n    \"description\": \"Generate high-quality content with AI-powered writing assistance\",\n    \"keywords\": \"AI writing, content generation, blog writing, copywriting\"\n  },\n  \"supportedLanguages\": [\"English\", \"Spanish\", \"French\", \"German\"],\n  \"platforms\": [\"Web\", \"iOS\", \"Android\"],\n  \"targetAudience\": [\"Content Creators\", \"Marketers\", \"Businesses\", \"Students\"],\n  \"pricePlans\": [\n    {\n      \"name\": \"Starter\",\n      \"description\": \"Perfect for individuals getting started\",\n      \"price\": 29.99,\n      \"features\": [\"1000 words/month\", \"Basic templates\", \"Email support\"],\n      \"isPopular\": false\n    },\n    {\n      \"name\": \"Professional\",\n      \"description\": \"Most popular choice for professionals\",\n      \"price\": 79.99,\n      \"features\": [\"10000 words/month\", \"Advanced templates\", \"Priority support\", \"API access\"],\n      \"isPopular\": true\n    }\n  ]\n}"
+				},
+				"url": {
+					"raw": "{{base_url}}/api/management/products/create",
+					"host": [
+						"{{base_url}}"
+					],
+					"path": [
+						"api",
+						"management",
+						"products",
+						"create"
+					]
+				}
+			}
+		},
+		{
+			"name": "Admin - List Products",
+			"request": {
+				"method": "GET",
+				"header": [
+					{
+						"key": "Authorization",
+						"value": "Bearer {{admin_token}}",
+						"type": "text"
+					}
+				],
+				"url": {
+					"raw": "{{base_url}}/api/management/products/list?page=1&limit=10",
+					"host": [
+						"{{base_url}}"
+					],
+					"path": [
+						"api",
+						"management",
+						"products",
+						"list"
+					],
+					"query": [
+						{
+							"key": "page",
+							"value": "1"
+						},
+						{
+							"key": "limit",
+							"value": "10"
+						}
+					]
+				}
+			}
+		},
+		{
+			"name": "Admin - Get Product Details",
+			"request": {
+				"method": "GET",
+				"header": [
+					{
+						"key": "Authorization",
+						"value": "Bearer {{admin_token}}",
+						"type": "text"
+					}
+				],
+				"url": {
+					"raw": "{{base_url}}/api/management/products/details/{{product_id}}",
+					"host": [
+						"{{base_url}}"
+					],
+					"path": [
+						"api",
+						"management",
+						"products",
+						"details",
+						"{{product_id}}"
+					]
+				}
+			}
+		},
+		{
+			"name": "Admin - Update Product",
+			"request": {
+				"method": "PUT",
+				"header": [
+					{
+						"key": "Authorization",
+						"value": "Bearer {{admin_token}}",
+						"type": "text"
+					},
+					{
+						"key": "Content-Type",
+						"value": "application/json",
+						"type": "text"
+					}
+				],
+				"body": {
+					"mode": "raw",
+					"raw": "{\n  \"description\": \"Updated description for testing\",\n  \"pricePlans\": [\n    {\n      \"name\": \"Premium Test\",\n      \"description\": \"New premium plan for testing\",\n      \"price\": 99.99,\n      \"features\": [\"Unlimited everything\", \"Priority support\", \"Test feature\"],\n      \"isPopular\": true\n    }\n  ]\n}"
+				},
+				"url": {
+					"raw": "{{base_url}}/api/management/products/update/{{product_id}}",
+					"host": [
+						"{{base_url}}"
+					],
+					"path": [
+						"api",
+						"management",
+						"products",
+						"update",
+						"{{product_id}}"
+					]
+				}
+			}
+		},
+		{
+			"name": "Admin - Delete Product",
+			"request": {
+				"method": "DELETE",
+				"header": [
+					{
+						"key": "Authorization",
+						"value": "Bearer {{admin_token}}",
+						"type": "text"
+					}
+				],
+				"url": {
+					"raw": "{{base_url}}/api/management/products/delete/{{product_id}}",
+					"host": [
+						"{{base_url}}"
+					],
+					"path": [
+						"api",
+						"management",
+						"products",
+						"delete",
+						"{{product_id}}"
+					]
+				}
+			}
+		},
+		{
+			"name": "Admin - Filter by Category",
+			"request": {
+				"method": "GET",
+				"header": [
+					{
+						"key": "Authorization",
+						"value": "Bearer {{admin_token}}",
+						"type": "text"
+					}
+				],
+				"url": {
+					"raw": "{{base_url}}/api/management/products/category/ai-tools",
+					"host": [
+						"{{base_url}}"
+					],
+					"path": [
+						"api",
+						"management",
+						"products",
+						"category",
+						"ai-tools"
+					]
+				}
+			}
+		},
+		{
+			"name": "Admin - Filter by Subcategory",
+			"request": {
+				"method": "GET",
+				"header": [
+					{
+						"key": "Authorization",
+						"value": "Bearer {{admin_token}}",
+						"type": "text"
+					}
+				],
+				"url": {
+					"raw": "{{base_url}}/api/management/products/subcategory/writing-tools",
+					"host": [
+						"{{base_url}}"
+					],
+					"path": [
+						"api",
+						"management",
+						"products",
+						"subcategory",
+						"writing-tools"
+					]
+				}
+			}
+		},
+		{
+			"name": "Admin - Filter by Platform",
+			"request": {
+				"method": "GET",
+				"header": [
+					{
+						"key": "Authorization",
+						"value": "Bearer {{admin_token}}",
+						"type": "text"
+					}
+				],
+				"url": {
+					"raw": "{{base_url}}/api/management/products/platform/Web",
+					"host": [
+						"{{base_url}}"
+					],
+					"path": [
+						"api",
+						"management",
+						"products",
+						"platform",
+						"Web"
+					]
+				}
+			}
+		},
+		{
+			"name": "Admin - Filter by Target Audience",
+			"request": {
+				"method": "GET",
+				"header": [
+					{
+						"key": "Authorization",
+						"value": "Bearer {{admin_token}}",
+						"type": "text"
+					}
+				],
+				"url": {
+					"raw": "{{base_url}}/api/management/products/audience/Marketers",
+					"host": [
+						"{{base_url}}"
+					],
+					"path": [
+						"api",
+						"management",
+						"products",
+						"audience",
+						"Marketers"
+					]
+				}
+			}
+		},
+		{
+			"name": "Admin - Filter by Language",
+			"request": {
+				"method": "GET",
+				"header": [
+					{
+						"key": "Authorization",
+						"value": "Bearer {{admin_token}}",
+						"type": "text"
+					}
+				],
+				"url": {
+					"raw": "{{base_url}}/api/management/products/language/English",
+					"host": [
+						"{{base_url}}"
+					],
+					"path": [
+						"api",
+						"management",
+						"products",
+						"language",
+						"English"
+					]
+				}
+			}
+		},
+		{
+			"name": "Admin - Filter by Status",
+			"request": {
+				"method": "GET",
+				"header": [
+					{
+						"key": "Authorization",
+						"value": "Bearer {{admin_token}}",
+						"type": "text"
+					}
+				],
+				"url": {
+					"raw": "{{base_url}}/api/management/products/status/approved",
+					"host": [
+						"{{base_url}}"
+					],
+					"path": [
+						"api",
+						"management",
+						"products",
+						"status",
+						"approved"
+					]
+				}
+			}
+		},
+		{
+			"name": "Admin - Filter by Seller",
+			"request": {
+				"method": "GET",
+				"header": [
+					{
+						"key": "Authorization",
+						"value": "Bearer {{admin_token}}",
+						"type": "text"
+					}
+				],
+				"url": {
+					"raw": "{{base_url}}/api/management/products/seller/seller-001",
+					"host": [
+						"{{base_url}}"
+					],
+					"path": [
+						"api",
+						"management",
+						"products",
+						"seller",
+						"seller-001"
+					]
+				}
+			}
+		},
+		{
+			"name": "Public - List Products",
+			"request": {
+				"method": "GET",
+				"header": [],
+				"url": {
+					"raw": "{{base_url}}/public/products/list?page=1&limit=10",
+					"host": [
+						"{{base_url}}"
+					],
+					"path": [
+						"public",
+						"products",
+						"list"
+					],
+					"query": [
+						{
+							"key": "page",
+							"value": "1"
+						},
+						{
+							"key": "limit",
+							"value": "10"
+						}
+					]
+				}
+			}
+		},
+		{
+			"name": "Public - Get Product Details",
+			"request": {
+				"method": "GET",
+				"header": [],
+				"url": {
+					"raw": "{{base_url}}/public/products/details/{{product_id}}",
+					"host": [
+						"{{base_url}}"
+					],
+					"path": [
+						"public",
+						"products",
+						"details",
+						"{{product_id}}"
+					]
+				}
+			}
+		},
+		{
+			"name": "Public - Filter by Category",
+			"request": {
+				"method": "GET",
+				"header": [],
+				"url": {
+					"raw": "{{base_url}}/public/products/category/ai-tools",
+					"host": [
+						"{{base_url}}"
+					],
+					"path": [
+						"public",
+						"products",
+						"category",
+						"ai-tools"
+					]
+				}
+			}
+		},
+		{
+			"name": "Public - Filter by Platform",
+			"request": {
+				"method": "GET",
+				"header": [],
+				"url": {
+					"raw": "{{base_url}}/public/products/platform/Web",
+					"host": [
+						"{{base_url}}"
+					],
+					"path": [
+						"public",
+						"products",
+						"platform",
+						"Web"
+					]
+				}
+			}
+		},
+		{
+			"name": "Public - Filter by Seller",
+			"request": {
+				"method": "GET",
+				"header": [],
+				"url": {
+					"raw": "{{base_url}}/public/products/seller/seller-001",
+					"host": [
+						"{{base_url}}"
+					],
+					"path": [
+						"public",
+						"products",
+						"seller",
+						"seller-001"
+					]
+				}
+			}
+		},
+		{
+			"name": "Admin - Upload Main Image",
+			"request": {
+				"method": "POST",
+				"header": [
+					{
+						"key": "Authorization",
+						"value": "Bearer {{admin_token}}",
+						"type": "text"
+					}
+				],
+				"body": {
+					"mode": "formdata",
+					"formdata": [
+						{
+							"key": "image",
+							"type": "file",
+							"src": []
+						}
+					]
+				},
+				"url": {
+					"raw": "{{base_url}}/api/management/products/upload-main-image",
+					"host": [
+						"{{base_url}}"
+					],
+					"path": [
+						"api",
+						"management",
+						"products",
+						"upload-main-image"
+					]
+				}
+			}
+		},
+		{
+			"name": "Admin - Upload Screenshots",
+			"request": {
+				"method": "POST",
+				"header": [
+					{
+						"key": "Authorization",
+						"value": "Bearer {{admin_token}}",
+						"type": "text"
+					}
+				],
+				"body": {
+					"mode": "formdata",
+					"formdata": [
+						{
+							"key": "images",
+							"type": "file",
+							"src": []
+						}
+					]
+				},
+				"url": {
+					"raw": "{{base_url}}/api/management/products/upload-screenshots",
+					"host": [
+						"{{base_url}}"
+					],
+					"path": [
+						"api",
+						"management",
+						"products",
+						"upload-screenshots"
+					]
+				}
+			}
+		},
+		{
+			"name": "Admin - Upload Video",
+			"request": {
+				"method": "POST",
+				"header": [
+					{
+						"key": "Authorization",
+						"value": "Bearer {{admin_token}}",
+						"type": "text"
+					}
+				],
+				"body": {
+					"mode": "formdata",
+					"formdata": [
+						{
+							"key": "video",
+							"type": "file",
+							"src": []
+						}
+					]
+				},
+				"url": {
+					"raw": "{{base_url}}/api/management/products/upload-video",
+					"host": [
+						"{{base_url}}"
+					],
+					"path": [
+						"api",
+						"management",
+						"products",
+						"upload-video"
+					]
+				}
+			}
+		}
+	],
+	"variable": [
+		{
+			"key": "base_url",
+			"value": "http://localhost:3000",
+			"type": "string"
+		},
+		{
+			"key": "admin_token",
+			"value": "YOUR_ADMIN_JWT_TOKEN_HERE",
+			"type": "string"
+		},
+		{
+			"key": "product_id",
+			"value": "PRODUCT_ID_FROM_CREATE_RESPONSE",
+			"type": "string"
+		}
+	]
+}

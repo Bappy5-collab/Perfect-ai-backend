@@ -1,0 +1,31 @@
+# EditorConfig helps maintain consistent coding styles across different editors and IDEs.
+
+root = true
+
+[*]
+charset = utf-8
+end_of_line = crlf
+insert_final_newline = true
+trim_trailing_whitespace = true
+indent_style = tab
+indent_size = 2
+max_line_length = 120
+quote_type = single
+semi = true
+trailing_comma = all
+bracket_spacing = true
+bracket_same_line = true
+arrow_parens = always
+prose_wrap = preserve
+quote_props = as-needed
+jsx_quote_type = single
+spaces_around_brackets= both
+
+[*.md]
+trim_trailing_whitespace = false
+
+
+
+[jsconfig.json]
+max_line_length = 120
+trailing_comma=none

@@ -1,0 +1,123 @@
+#!/bin/bash
+
+# Exit immediately if any command fails
+set -e
+
+# Dynamically compute paths relative to the repository root
+REPO_ROOT=$(git rev-parse --show-toplevel)
+SCHEMA_DIR="$REPO_ROOT/schemas"
+HASH_FILE="$REPO_ROOT/config/schemaHashes.json"
+JQ_PATH="$REPO_ROOT/tools/jq"
+
+export PATH="$REPO_ROOT/tools:$PATH"
+
+echo "Generating schema hashes in $HASH_FILE from $SCHEMA_DIR..."
+
+# Function to map OS and architecture to jq binary
+get_jq_binary_url() {
+    local os="$1"
+    local arch="$2"
+    
+    case "$os" in
+        Linux)
+            case "$arch" in
+                x86_64) echo "jq-linux64" ;;
+                arm64|aarch64) echo "jq-linux-arm64" ;;
+                armv7l) echo "jq-linux-armel" ;;
+                i686) echo "jq-linux-i386" ;;
+                *) echo "Unsupported architecture: $arch" >&2; exit 1 ;;
+            esac
+        ;;
+        Darwin)
+            case "$arch" in
+                x86_64) echo "jq-osx-amd64" ;;
+                arm64) echo "jq-macos-arm64" ;;
+                *) echo "Unsupported architecture: $arch" >&2; exit 1 ;;
+            esac
+        ;;
+        MINGW*|MSYS*|CYGWIN*)
+            case "$arch" in
+                x86_64) echo "jq-win64.exe" ;;
+                i686) echo "jq-windows-i386.exe" ;;
+                *) echo "Unsupported architecture: $arch" >&2; exit 1 ;;
+            esac
+        ;;
+        *)
+            echo "Unsupported operating system: $os" >&2
+            exit 1
+        ;;
+    esac
+}
+
+# Detect OS and architecture
+OS=$(uname)
+ARCH=$(uname -m)
+JQ_BINARY=$(get_jq_binary_url "$OS" "$ARCH")
+
+# Check if jq is installed locally
+if ! command -v jq &> /dev/null && [ ! -x "$JQ_PATH" ]; then
+    echo "jq is not installed. Installing jq locally in $REPO_ROOT/tools..."
+    
+    # Create the tools directory if it doesn't exist
+    mkdir -p "$REPO_ROOT/tools"
+    
+    # Download jq
+    JQ_URL="https://github.com/jqlang/jq/releases/latest/download/$JQ_BINARY"
+    echo "Downloading $JQ_BINARY from $JQ_URL..."
+    curl -L -o "$JQ_PATH" "$JQ_URL"
+    
+    # Make jq executable if not on Windows
+    if [[ "$OS" != MINGW* && "$OS" != MSYS* && "$OS" != CYGWIN* ]]; then
+        chmod +x "$JQ_PATH"
+    fi
+fi
+
+# Use the local jq if it exists, fallback to global jq
+if [ -x "$JQ_PATH" ]; then
+    JQ_CMD="$JQ_PATH"
+else
+    JQ_CMD=$(command -v jq)
+fi
+
+# Initialize an empty JSON object for schema hashes
+echo "{}" > "$HASH_FILE"
+
+# Loop through all files in the SCHEMA_DIR and generate hashes
+for file in "$SCHEMA_DIR"/*.js; do
+    
+    if [ ! -f "$file" ]; then
+        echo "Error: No schema files found in $SCHEMA_DIR." >&2
+        exit 1
+    fi
+    
+    filename=$(basename -- "$file")
+    name="${filename%.*}" # Remove the file extension
+    hash=$(sha256sum "$file" | awk '{print $1}') # Generate SHA-256 hash
+    
+    # Update the schemaHashes.json file using a temporary file
+    TEMP_FILE="tmp.$$.json"
+    
+    # Update the schemaHashes.json file using a temporary file
+    $JQ_CMD --arg name "$name" --arg hash "$hash" \
+    '. + {($name): $hash}' \
+    "$HASH_FILE" > "$TEMP_FILE"
+    
+    # Move the temporary file to overwrite the original
+    mv "$TEMP_FILE" "$HASH_FILE"
+done
+
+# Remove the temporary file if it still exists (failsafe)
+if [ -f "tmp.$$.json" ]; then
+    rm -f "tmp.$$.json"
+fi
+
+# Verify that schemaHashes.json is not empty or incomplete
+if [ ! -s "$HASH_FILE" ] || [ "$(cat "$HASH_FILE")" == "{}" ]; then
+    echo "Error: schemaHashes.json is empty or incomplete. Hash generation failed." >&2
+    exit 1
+fi
+
+# Stage the updated schemaHashes.json file
+git add "$HASH_FILE"
+
+echo "Schema hashes updated and staged for commit."

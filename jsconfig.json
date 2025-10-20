@@ -1,0 +1,20 @@
+{
+  "compilerOptions": {
+    "baseUrl": "./",
+    "paths": {
+      "@utils/*": ["utils/*"],
+      "@controllers/*": ["controllers/*"],
+      "@controllers": ["controllers/index.js"],
+      "@middlewares/*": ["middlewares/*"],
+      "@middlewares": ["middlewares/index.js"],
+      "@config/*": ["config/*"],
+      "@services/*": ["services/*"],
+      "@services": ["services/index.js"],
+      "@models/*": ["models/*"]
+    }
+  },
+  "include": [
+    "./",
+    "scripts/setupHooks.js"
+  ]
+}

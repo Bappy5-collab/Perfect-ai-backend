@@ -1,0 +1,77 @@
+{
+	"name": "perfectai-admin-seller-api",
+	"version": "1.0.0",
+	"main": "server.js",
+	"repository": "git@bitbucket.org:gr-tech_admin/perfectai-admin-seller-api.git",
+	"author": "Abbas Akhtar",
+	"license": "SEE LICENSE IN LICENSE file",
+	"engines": {
+		"node": ">=20.x"
+	},
+	"_moduleAliases": {
+		"@controllers": "controllers",
+		"@middlewares": "middlewares",
+		"@utils": "utils",
+		"@config": "config",
+		"@services": "services",
+		"@models": "models"
+	},
+	"devDependencies": {
+		"husky": "^9.1.7",
+		"nodemon": "^3.1.10",
+		"prettier": "^3.5.3"
+	},
+	"dependencies": {
+		"@aws-sdk/client-dynamodb": "^3.859.0",
+		"@aws-sdk/client-s3": "^3.842.0",
+		"@aws-sdk/lib-dynamodb": "^3.859.0",
+		"@aws-sdk/lib-storage": "^3.842.0",
+		"axios": "^1.11.0",
+		"bcrypt": "^6.0.0",
+		"chalk": "^5.6.2",
+		"cheerio": "^1.1.2",
+		"cors": "^2.8.5",
+		"dotenv": "^16.5.0",
+		"express": "^5.1.0",
+		"express-validator": "^7.2.1",
+		"https": "^1.0.0",
+		"jsonwebtoken": "^9.0.2",
+		"kill-port": "^2.0.1",
+		"module-alias": "^2.2.3",
+		"morgan": "^1.10.0",
+		"multer": "^2.0.1",
+		"multer-s3": "^3.0.1",
+		"node-fetch": "2.6.11",
+		"openai": "^4.0.0",
+		"passport": "^0.7.0",
+		"passport-jwt": "^4.0.1",
+		"puppeteer": "^24.24.1",
+		"slugify": "^1.6.6",
+		"url": "^0.11.4",
+		"uuid": "^11.1.0",
+		"zod": "^3.22.0"
+	},
+	"scripts": {
+		"start": "node server.js",
+		"dev-local": "nodemon --trace-warnings --exitcrash  server.js",
+		"dev": "doppler run -- yarn dev-local",
+		"postinstall": "node scripts/postinstall-check.js",
+		"setup-dynamodb": "node scripts/setup-dynamodb.js",
+		"setup-manage-filters": "node scripts/setup-manage-filters.js",
+		"setup-user-tracking": "node scripts/setup-user-tracking.js",
+		"setup-testing": "node setup-testing-simple.js",
+		"health-check": "node health-check-simple.js",
+		"test-all": "node test-all-apis-simple.js",
+		"test-admin": "node test-admin-crud.js",
+		"test-products": "node test-products.js",
+		"test-ai": "node test-ai-integration.js",
+		"test-filters": "node test-manage-filters.js",
+		"test-categories": "node test-category.js"
+	},
+	"nodemonConfig": {
+		"ignore": [
+			"config/schemaCache.json"
+		],
+		"delay": 200
+	}
+}

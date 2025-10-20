@@ -1,0 +1,15 @@
+module.exports = {
+	categoryController: require('./categoryController'),
+	authController: require('./authController'),
+	productController: require('./productController'),
+	articleController: require('./articleController'),
+	academyController: require('./academyController'),
+	adminController: require('./adminController'),
+	publicArticleController: require('./publicArticleController'),
+	publicCategoryController: require('./publicCategoryController'),
+	publicProductController: require('./publicProductController'),
+	publicAcademyController: require('./publicAcademyController'),
+	aiProductController: require('./aiProductController'),
+	taxonomyController: require('./taxonomyController'),
+	webScrapingController: require('./webScrapingController'),
+}

@@ -1,0 +1,3 @@
+setup:
+  - project: perfectai
+    config: dev
