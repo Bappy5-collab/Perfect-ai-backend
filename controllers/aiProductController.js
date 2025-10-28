@@ -14,27 +14,56 @@ const openai = new OpenAI({
  * Returns an object with pricing tiers, currency, and metadata.
  */
 async function extractPricingData(url) {
-	const browser = await chromium.launch({ headless: true });
-	const page = await browser.newPage();
+	let browser;
 	try {
 	  console.log(`🧭 Visiting pricing page: ${url}`);
-	  await page.goto(url, { waitUntil: 'networkidle', timeout: 20000 });
-	  await page.waitForTimeout(2000);
-	  const text = await page.evaluate(() => document.body.innerText);
+  
+	  // ✅ Launch Chromium safely (Render-compatible)
+	  browser = await chromium.launch({
+		headless: true,
+		args: [
+		  '--no-sandbox',
+		  '--disable-setuid-sandbox',
+		  '--disable-dev-shm-usage',
+		  '--disable-gpu',
+		  '--no-zygote',
+		  '--single-process'
+		]
+	  });
+  
+	  const page = await browser.newPage();
+  
+	  // ✅ Go to page with generous timeout and wait for JS rendering
+	  await page.goto(url, { waitUntil: 'networkidle', timeout: 40000 });
+	  await page.waitForSelector('body', { timeout: 10000 });
+	  await page.waitForTimeout(3000);
+  
+	  // ✅ Extract visible text
+	  const text = await page.evaluate(() => document.body.innerText || '');
+	  console.log(`📄 Extracted ${text.length} characters of visible text from ${url}`);
 	  await browser.close();
   
+	  // ✅ Skip empty pages
+	  if (!text || text.length < 500) {
+		console.warn(`⚠️ Page had too little content for AI extraction (${text.length} chars).`);
+		return null;
+	  }
+  
+	  // ✅ AI prompt for parsing pricing
 	  const prompt = `
 		Extract structured SaaS pricing information from the following text.
-		Return a JSON object ONLY in this format:
+		Return ONLY valid JSON in this exact format:
 		{
 		  "tiers": [
-			{ "tierName": string, "price": string, "billingCycle": string, "features": string[] }
+			{ "tierName": "string", "price": "string", "billingCycle": "string|null", "features": ["string"] }
 		  ],
-		  "currency": string
+		  "currency": "string|null"
 		}
 		----
 		${text.slice(0, 12000)}
 	  `;
+  
+	  console.log(`🤖 Sending pricing text to AI model for structured parsing...`);
   
 	  const completion = await openai.chat.completions.create({
 		model: 'gpt-4o-mini',
@@ -45,16 +74,31 @@ async function extractPricingData(url) {
 		temperature: 0.2
 	  });
   
-	  const content = completion.choices[0].message.content;
-	  const parsed = JSON.parse(content);
+	  const content = completion.choices?.[0]?.message?.content?.trim() || '';
   
-	  return { ...parsed, url, scrapedAt: new Date().toISOString(), source: 'ai_web_scraper' };
+	  let parsed;
+	  try {
+		parsed = JSON.parse(content);
+	  } catch (err) {
+		console.error('⚠️ Failed to parse AI JSON response:', content);
+		return null;
+	  }
+  
+	  // ✅ Return structured object
+	  return {
+		...parsed,
+		url,
+		scrapedAt: new Date().toISOString(),
+		source: 'ai_web_scraper'
+	  };
+  
 	} catch (err) {
 	  console.error(`❌ extractPricingData error for ${url}:`, err.message);
-	  await browser.close();
+	  if (browser) await browser.close().catch(() => {});
 	  return null;
 	}
   }
+  
   
 class AIProductController {
 	/**
