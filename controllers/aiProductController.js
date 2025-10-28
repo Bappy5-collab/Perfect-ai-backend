@@ -116,7 +116,7 @@ class AIProductController {
 			planId: '',
 			setupFee: '',
 		  }));
-	
+	// formating
 		  const finalResponse = {
 			
 			affiliateLink: extractionData.marketing?.affiliateBaseUrl || websiteUrl,
