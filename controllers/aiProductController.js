@@ -30,6 +30,7 @@ async function extractPricingData(url) {
 		  '--single-process'
 		]
 	  });
+	  
   
 	  const page = await browser.newPage();
   
