@@ -1,7 +1,61 @@
 const { sendResponseMsg } = require('@utils/common');
 const Product = require('@models/products');
 const { ExtractService, CategorizeService, ImageService, TaxonomyService } = require('@services/ai');
+const { chromium } = require('playwright');
+const OpenAI = require('openai');
 
+// Initialize OpenAI client
+const openai = new OpenAI({
+  apiKey: process.env.OPENAI_API_KEY,
+});
+
+/**
+ * Extracts structured pricing information from a given URL using Playwright + GPT-4o-mini.
+ * Returns an object with pricing tiers, currency, and metadata.
+ */
+async function extractPricingData(url) {
+	const browser = await chromium.launch({ headless: true });
+	const page = await browser.newPage();
+	try {
+	  console.log(`🧭 Visiting pricing page: ${url}`);
+	  await page.goto(url, { waitUntil: 'networkidle', timeout: 20000 });
+	  await page.waitForTimeout(2000);
+	  const text = await page.evaluate(() => document.body.innerText);
+	  await browser.close();
+  
+	  const prompt = `
+		Extract structured SaaS pricing information from the following text.
+		Return a JSON object ONLY in this format:
+		{
+		  "tiers": [
+			{ "tierName": string, "price": string, "billingCycle": string, "features": string[] }
+		  ],
+		  "currency": string
+		}
+		----
+		${text.slice(0, 12000)}
+	  `;
+  
+	  const completion = await openai.chat.completions.create({
+		model: 'gpt-4o-mini',
+		messages: [
+		  { role: 'system', content: 'You are a precise SaaS pricing extractor that outputs valid JSON.' },
+		  { role: 'user', content: prompt }
+		],
+		temperature: 0.2
+	  });
+  
+	  const content = completion.choices[0].message.content;
+	  const parsed = JSON.parse(content);
+  
+	  return { ...parsed, url, scrapedAt: new Date().toISOString(), source: 'ai_web_scraper' };
+	} catch (err) {
+	  console.error(`❌ extractPricingData error for ${url}:`, err.message);
+	  await browser.close();
+	  return null;
+	}
+  }
+  
 class AIProductController {
 	/**
 	 * Submit product for AI processing
@@ -9,122 +63,172 @@ class AIProductController {
 	 */
 	async submitProduct(req, res) {
 		try {
-			const { companyName, websiteUrl } = req.body;
-
-			// Validate input
-			if (!companyName || !websiteUrl) {
-				return sendResponseMsg(res, 'Company name and website URL are required', false, 400);
-			}
-
-			// Validate URL format
+		  const { companyName, websiteUrl } = req.body;
+	
+		  // 1️⃣ Validate inputs
+		  if (!companyName || !websiteUrl)
+			return res.status(400).json({ success: false, message: 'Company name and website URL are required' });
+	
+		  try {
+			new URL(websiteUrl);
+		  } catch {
+			return res.status(400).json({ success: false, message: 'Invalid website URL format' });
+		  }
+	
+		  console.log(`🚀 Starting AI processing for ${companyName} - ${websiteUrl}`);
+	
+		  // 2️⃣ Extract product info
+		  const extractionData = await ExtractService.extractProductData(companyName, websiteUrl);
+	
+		  // 3️⃣ Try pricing extraction
+		  const pricingUrls = [
+			`${websiteUrl}/pricing`,
+			`${websiteUrl}/plans`,
+			`${websiteUrl}/subscriptions`,
+			`${websiteUrl}/pricing-plans`,
+			`${websiteUrl}/pricing-table`,
+		  ];
+	
+		  let pricingData = null;
+		  for (const candidate of pricingUrls) {
 			try {
-				new URL(websiteUrl);
-			} catch (error) {
-				return sendResponseMsg(res, 'Invalid website URL format', false, 400);
+			  pricingData = await extractPricingData(candidate);
+			  if (pricingData?.tiers?.length > 0) break;
+			} catch (err) {
+			  console.log(`❌ Pricing not found at ${candidate}: ${err.message}`);
 			}
-
-			console.log(`Starting AI processing for ${companyName} - ${websiteUrl}`);
-
-			// Step 1: Extract product data
-			console.log('Step 1: Extracting product data...');
-			const extractionData = await ExtractService.extractProductData(companyName, websiteUrl);
+		  }
+	
+		  // 4️⃣ Categorize & Images
+		  const categorization = await CategorizeService.categorizeProduct(extractionData);
+		  const generatedImages = await ImageService.generateImages(extractionData, categorization);
+	
+		  const createdAt = new Date().toISOString();
+		  const updatedAt = createdAt;
+	
+		  const pricePlans = (pricingData?.tiers || []).map((tier, index) => ({
+			id: `${index + 1}`,
+			basePrice: tier.monthlyPrice || tier.price || '',
+			features: tier.features || [],
+			frequency: tier.billingCycle || 'monthly',
+			isPopular: tier.isPopular || false,
+			name: tier.name || tier.tierName || `Plan ${index + 1}`,
+			planId: '',
+			setupFee: '',
+		  }));
+	
+		  const finalResponse = {
 			
-			// Validate extraction data
-			const validation = ExtractService.validateExtractedData(extractionData);
-			if (!validation.isValid) {
-				return sendResponseMsg(res, `Extraction validation failed: ${validation.issues.join(', ')}`, false, 400);
-			}
-
-			// Step 2: Categorize product
-			console.log('Step 2: Categorizing product...');
-			const categorization = await CategorizeService.categorizeProduct(extractionData);
-
-			// Step 3: Generate images
-			console.log('Step 3: Generating images...');
-			const generatedImages = await ImageService.generateImages(extractionData, categorization);
-
-			// Step 4: Determine AI status
-			const aiStatus = validation.recommendedAction;
-
-			// Step 5: Create product with AI data
-			console.log('Step 5: Creating product...');
-			const productData = {
-				name: extractionData.productInfo.productName,
-				description: extractionData.productInfo.description,
-				shortDescription: extractionData.productInfo.shortDescription,
-				companyName: extractionData.productInfo.companyName,
-				website: extractionData.productInfo.website,
-				status: aiStatus === 'auto_approved' ? 'active' : 'pending',
-				
-				// AI-specific fields
-				aiGenerated: true,
-				aiConfidence: extractionData.extractionMetadata.confidence,
-				aiCompleteness: extractionData.extractionMetadata.dataCompleteness,
-				aiStatus: aiStatus,
-				aiExtractionData: extractionData,
-				aiCategorization: categorization,
-				aiGeneratedImages: generatedImages,
-				aiMetadata: {
-					extractedAt: new Date().toISOString(),
-					modelsUsed: {
-						extraction: 'gpt-4o-mini',
-						categorization: 'gpt-4o-mini',
-						images: 'dall-e-3'
-					},
-					totalTokensUsed: (extractionData.extractionMetadata?.tokensUsed || 0) + (categorization.tokensUsed || 0),
-					processingTime: Date.now()
-				}
-			};
-
-			const product = await Product.create(productData);
-
-			// Prepare response
-			const response = {
-				product: {
-					id: product.id,
-					name: product.name,
-					companyName: product.companyName,
-					status: product.status,
-					aiStatus: product.aiStatus,
-					aiSummary: product.getAISummary()
+			affiliateLink: extractionData.marketing?.affiliateBaseUrl || websiteUrl,
+			basicInfo: {
+			  launchDate: extractionData.productInfo?.launchDate || '',
+			  longDescription: extractionData.productInfo?.description || '',
+			  primaryCategory: categorization.mainCategory || '',
+		
+			  productName: extractionData.productInfo?.productName || companyName,
+			  productStatus: 'draft',
+			  providerCompany: extractionData.productInfo?.companyName || companyName,
+			  shortDescription: extractionData.productInfo?.shortDescription || '',
+			  subCategory: categorization.subCategory || '',
+			  subsubCategory: categorization.subSubCategory || '',
+			  sunsetDate: '',
+			  tags: [
+				extractionData.productInfo?.keyFeatures?.join(', ') ||
+				  'software, SaaS, AI platform, automation',
+			  ],
+			},
+			categoryId: categorization.mainCategory || '',
+			createdAt,
+			description: extractionData.productInfo?.shortDescription || '',
+			docLink: websiteUrl,
+			image: generatedImages?.thumbnail?.url || '',
+			integration: { auth: {}, endpoints: {}, slas: {}, webhooks: {} },
+			longDescription: extractionData.productInfo?.description || '',
+			marketing: {
+			  marketing: {
+				affiliateBaseUrl: extractionData.marketing?.affiliateBaseUrl || websiteUrl,
+				affiliateTrackingId: '',
+				awards: extractionData.marketing?.awards || [],
+				cookieDuration: 30,
+				customAffiliateParameters: [],
+				documentation: websiteUrl,
+				gallery: generatedImages?.allImages?.map((img) => img.url) || [],
+				interactiveDemoUrl: '',
+				isAffiliate: !!extractionData.marketing?.affiliateBaseUrl,
+				keywords: [
+				  `${companyName} pricing, ${companyName} review, ${companyName} platform`,
+				],
+				privacyPolicy: websiteUrl,
+				productLogo: generatedImages?.thumbnail?.url || '',
+				productWebsite: websiteUrl,
+				referralCommission: 0,
+				seoDescription: extractionData.productInfo?.shortDescription || '',
+				seoTitle: `${companyName} — AI SaaS Tool`,
+				supportPortal: websiteUrl,
+				targetAudience:
+				  extractionData.marketing?.targetAudience ||
+				  'businesses, teams, developers',
+				termsOfService: websiteUrl,
+				testimonials: extractionData.marketing?.testimonials || [],
+				trustMetrics: {
+				  averageRating: 0,
+				  numberOfUsers: 0,
+				  yearEstablished: new Date().getFullYear(),
 				},
-				extraction: {
-					confidence: extractionData.extractionMetadata.confidence,
-					completeness: extractionData.extractionMetadata.dataCompleteness,
-					missingFields: extractionData.extractionMetadata.missingFields,
-					notes: extractionData.extractionMetadata.extractionNotes
-				},
-				categorization: {
-					mainCategory: categorization.mainCategory,
-					subCategory: categorization.subCategory,
-					subSubCategory: categorization.subSubCategory,
-					confidence: categorization.confidence,
-					reasoning: categorization.reasoning
-				},
-				images: {
-					banner: generatedImages.mainBanner,
-					thumbnail: generatedImages.thumbnail
-				},
-				validation: {
-					recommendedAction: aiStatus,
-					warnings: validation.warnings,
-					issues: validation.issues
-				}
-			};
-
-			console.log(`AI processing completed for ${companyName}. Status: ${aiStatus}`);
-
-			return res.status(201).json({
-				message: 'Product submitted successfully for AI processing',
-				success: true,
-				data: response
-			});
-
+				videoDemoUrl: websiteUrl,
+			  },
+			},
+			name: extractionData.productInfo?.productName || companyName,
+			operational: { monitoring: {}, payoutConfig: {}, supportConfig: {} },
+			payment: { paymentConfig: {}, paymentMode: 'managed' },
+			platforms: [],
+			pricePlans,
+			pricing: {
+			  baseCurrency: pricingData?.currency || 'USD',
+			  plans: pricePlans,
+			  pricingModel: pricingData?.model || 'subscription',
+			},
+			sellerId: '',
+			seoConfig: {
+			  description: extractionData.productInfo?.shortDescription || '',
+			  keywords: `${companyName} pricing, ${companyName} review, SaaS`,
+			  title: `${companyName} — AI SaaS Platform`,
+			},
+			slug: companyName.toLowerCase().replace(/\s+/g, '-'),
+			Social: [{ description: '', icon: null, SocialName: '' }],
+			status: 'approved',
+			subCategoryId: categorization.subCategory || '',
+			subsubCategoryId: categorization.subSubCategory || '',
+			supportedLanguages: [],
+			targetAudience: [
+			  extractionData.marketing?.targetAudience ||
+				'businesses, teams, enterprises',
+			],
+			taxLegal: {
+			  commission: {},
+			  compliance: {},
+			  refundPolicy: {},
+			  taxConfig: {},
+			},
+			updatedAt,
+			video: websiteUrl,
+		  };
+	
+		  console.log(`✅ AI processing completed for ${companyName}`);
+	
+		  return res.status(200).json({
+			success: true,
+			message: 'Product AI data generated successfully',
+			data: finalResponse,
+		  });
 		} catch (error) {
-			console.error('Error in submitProduct:', error);
-			return sendResponseMsg(res, `AI processing failed: ${error.message}`, false, 500);
+		  console.error('💥 Error in submitProduct:', error);
+		  return res
+			.status(500)
+			.json({ success: false, message: `AI processing failed: ${error.message}` });
 		}
-	}
+	  }
+	  
 
 	/**
 	 * Get AI processing status
