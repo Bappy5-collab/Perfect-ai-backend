@@ -53,7 +53,7 @@
 		"zod": "^3.22.0"
 	},
 	"scripts": {
-		"build": "npx playwright install chromium --with-deps",
+		"build": "npx playwright install chromium",
 		"start": "node server.js",
 		"dev-local": "nodemon --trace-warnings --exitcrash  server.js",
 		"dev": "doppler run -- yarn dev-local",
